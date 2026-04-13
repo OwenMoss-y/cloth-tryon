@@ -132,6 +132,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+.env.local
 
 # Spyder project settings
 .spyderproject
@@ -166,3 +167,10 @@ cython_debug/
 src/.DS_Store
 .DS_Store
 .cursorrules
+
+# Next.js
+virtual-tryon/node_modules/
+virtual-tryon/.next/
+virtual-tryon/out/
+virtual-tryon/.env.local
+virtual-tryon/.env.*.local

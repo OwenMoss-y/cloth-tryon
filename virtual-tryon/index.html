@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>虚拟试衣</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #FAF8F5;
+      --bg-secondary: #F2EDE7;
+      --text-primary: #1A1A1A;
+      --text-secondary: #6B635B;
+      --text-muted: #9B938A;
+      --accent: #C4A882;
+      --accent-hover: #B8956E;
+      --accent-light: #E8DFD3;
+      --border: #E5DFD8;
+      --success: #7D9B76;
+      --error: #C47D7D;
+      --white: #FFFFFF;
+      --shadow-sm: 0 2px 8px rgba(26, 26, 26, 0.04);
+      --shadow-md: 0 4px 20px rgba(26, 26, 26, 0.08);
+      --shadow-lg: 0 8px 40px rgba(26, 26, 26, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      display: none;
+      min-height: 100vh;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .page.active {
+      display: flex;
+      flex-direction: column;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ========== Header ========== */
+    .header {
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    .header-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-hint svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.6;
+    }
+
+    /* ========== Upload Page ========== */
+    .upload-page {
+      padding: 0 32px 48px;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .upload-intro {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeInUp 0.6s ease 0.1s both;
+    }
+
+    .upload-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 32px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .upload-subtitle {
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .upload-disclaimer {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 16px;
+      padding: 12px 20px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      display: inline-block;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 640px) {
+      .upload-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .upload-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 32px 24px;
+      border: 1.5px solid var(--border);
+      transition: all 0.3s ease;
+      animation: fadeInUp 0.6s ease both;
+    }
+
+    .upload-card:nth-child(1) { animation-delay: 0.2s; }
+    .upload-card:nth-child(2) { animation-delay: 0.3s; }
+
+    .upload-card.has-image {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+
+    .upload-card-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .upload-card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-card-icon svg {
+      width: 18px;
+      height: 18px;
+      color: var(--accent-hover);
+    }
+
+    .upload-card-title {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .upload-card-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .upload-dropzone {
+      aspect-ratio: 3/4;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    .upload-dropzone:hover {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .upload-dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-light);
+      transform: scale(1.02);
+    }
+
+    .upload-dropzone svg {
+      width: 40px;
+      height: 40px;
+      color: var(--text-muted);
+      transition: all 0.3s ease;
+    }
+
+    .upload-dropzone:hover svg {
+      color: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .upload-dropzone-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .upload-dropzone-text span {
+      color: var(--accent-hover);
+      font-weight: 500;
+    }
+
+    .upload-dropzone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-preview {
+      position: absolute;
+      inset: 0;
+      display: none;
+    }
+
+    .upload-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: calc(var(--radius-md) - 2px);
+    }
+
+    .upload-preview .remove-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(26, 26, 26, 0.7);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .upload-preview:hover .remove-btn {
+      opacity: 1;
+    }
+
+    .upload-preview .remove-btn svg {
+      width: 14px;
+      height: 14px;
+      color: white;
+    }
+
+    .has-image .upload-dropzone {
+      display: none;
+    }
+
+    .has-image .upload-preview {
+      display: block;
+    }
+
+    .upload-status {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upload-status.done {
+      color: var(--success);
+    }
+
+    .upload-status svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* ========== Submit Button ========== */
+    .submit-section {
+      text-align: center;
+      animation: fadeInUp 0.6s ease 0.4s both;
+    }
+
+    .submit-btn {
+      background: var(--text-primary);
+      color: var(--white);
+      border: none;
+      padding: 18px 64px;
+      font-size: 16px;
+      font-weight: 500;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .submit-btn:disabled {
+      background: var(--border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .submit-status {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ========== Loading Page ========== */
+    .loading-page {
+      justify-content: center;
+      align-items: center;
+      padding: 32px;
+      text-align: center;
+    }
+
+    .loading-animation {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 40px;
+      position: relative;
+    }
+
+    .loading-circle {
+      position: absolute;
+      inset: 0;
+      border: 2px solid var(--accent-light);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .loading-circle:nth-child(2) {
+      inset: 20px;
+      border-color: var(--accent);
+      animation-delay: 0.3s;
+    }
+
+    .loading-circle:nth-child(3) {
+      inset: 40px;
+      border-color: var(--accent-hover);
+      animation-delay: 0.6s;
+    }
+
+    .loading-icon {
+      position: absolute;
+      inset: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loading-icon svg {
+      width: 80px;
+      height: 80px;
+      color: var(--accent);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.5; }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .loading-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 24px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+    }
+
+    .loading-progress {
+      width: 200px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 16px;
+      overflow: hidden;
+    }
+
+    .loading-progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .loading-time {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .cancel-btn {
+      margin-top: 48px;
+      background: none;
+      border: 1px solid var(--border);
+      padding: 12px 32px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .cancel-btn:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    /* ========== Result Page ========== */
+    .result-page {
+      padding: 24px 32px 48px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .result-header {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeInUp 0.6s ease 0.1s both;
+    }
+
+    .result-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 24px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .result-image-container {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 24px;
+      animation: fadeInUp 0.6s ease 0.2s both;
+    }
+
+    .result-image {
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      display: block;
+    }
+
+    .result-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .result-badge svg {
+      width: 14px;
+      height: 14px;
+      color: var(--success);
+    }
+
+    .result-disclaimer {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      animation: fadeInUp 0.6s ease 0.3s both;
+    }
+
+    .result-disclaimer p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .rating-section {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeInUp 0.6s ease 0.4s both;
+    }
+
+    .rating-question {
+      font-size: 15px;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .rating-stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .rating-star {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .rating-star svg {
+      width: 100%;
+      height: 100%;
+      color: var(--border);
+      transition: all 0.2s ease;
+    }
+
+    .rating-star:hover svg,
+    .rating-star.active svg {
+      color: var(--accent);
+      transform: scale(1.1);
+    }
+
+    .rating-star:hover {
+      transform: translateY(-2px);
+    }
+
+    .rating-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      padding: 0 20px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 12px;
+      animation: fadeInUp 0.6s ease 0.5s both;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+
+    .action-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .action-btn-primary {
+      background: var(--text-primary);
+      color: var(--white);
+      border: none;
+    }
+
+    .action-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .action-btn-secondary {
+      background: var(--white);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border);
+    }
+
+    .action-btn-secondary:hover {
+      border-color: var(--text-primary);
+    }
+
+    .action-btn-regenerate {
+      background: var(--accent-light);
+      color: var(--text-primary);
+      border: none;
+    }
+
+    .action-btn-regenerate:hover {
+      background: var(--accent);
+      color: var(--white);
+    }
+
+    .action-btn-regenerate:disabled {
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .regenerate-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* ========== Error Page ========== */
+    .error-page {
+      justify-content: center;
+      align-items: center;
+      padding: 32px;
+      text-align: center;
+    }
+
+    .error-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #F5E8E8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+    }
+
+    .error-icon svg {
+      width: 40px;
+      height: 40px;
+      color: var(--error);
+    }
+
+    .error-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .error-message {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+      max-width: 320px;
+    }
+
+    .error-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+
+    .error-btn-primary {
+      background: var(--text-primary);
+      color: var(--white);
+      border: none;
+      padding: 16px;
+      font-size: 15px;
+      font-weight: 500;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .error-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .error-btn-secondary {
+      background: none;
+      border: 1.5px solid var(--border);
+      padding: 14px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .error-btn-secondary:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    /* ========== Modal ========== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 26, 26, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 24px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      animation: modalIn 0.3s ease;
+    }
+
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+
+    .modal-icon svg {
+      width: 28px;
+      height: 28px;
+      color: var(--accent-hover);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .modal-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .modal-btn-cancel {
+      background: var(--bg-secondary);
+      border: none;
+      color: var(--text-secondary);
+    }
+
+    .modal-btn-cancel:hover {
+      background: var(--border);
+    }
+
+    .modal-btn-confirm {
+      background: var(--accent);
+      border: none;
+      color: var(--white);
+    }
+
+    .modal-btn-confirm:hover {
+      background: var(--accent-hover);
+    }
+
+    /* ========== Toast ========== */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text-primary);
+      color: var(--white);
+      padding: 14px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 200;
+      opacity: 0;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.active {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ========== Animations ========== */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========== Upload Page ========== -->
+  <div id="uploadPage" class="page active upload-page">
+    <header class="header">
+      <div class="logo">虚拟试衣</div>
+      <div class="header-hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 16v-4M12 8h.01"/>
+        </svg>
+        仅供效果参考
+      </div>
+    </header>
+
+    <div class="upload-intro">
+      <h1 class="upload-title">查看试穿效果</h1>
+      <p class="upload-subtitle">上传本人照片和商品图片，快速查看衣服穿在你身上的大致效果</p>
+      <div class="upload-disclaimer">仅供上身效果参考，不代表真实尺码、版型与面料表现</div>
+    </div>
+
+    <div class="upload-grid">
+      <div class="upload-card" id="userCard">
+        <div class="upload-card-label">
+          <div class="upload-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="upload-card-title">本人照片</div>
+            <div class="upload-card-hint">推荐：单人正面照</div>
+          </div>
+        </div>
+        <div class="upload-dropzone" id="userDropzone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <p class="upload-dropzone-text">点击或拖拽上传<span>本人照片</span></p>
+          <input type="file" accept="image/jpeg,image/png" id="userInput">
+        </div>
+        <div class="upload-preview" id="userPreview">
+          <img id="userImg" src="" alt="本人照片预览">
+          <button class="remove-btn" onclick="removeImage('user')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="upload-status" id="userStatus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+          </svg>
+          <span>请上传本人照片</span>
+        </div>
+      </div>
+
+      <div class="upload-card" id="productCard">
+        <div class="upload-card-label">
+          <div class="upload-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+          </div>
+          <div>
+            <div class="upload-card-title">商品图片</div>
+            <div class="upload-card-hint">推荐：清晰的商品图或模特图</div>
+          </div>
+        </div>
+        <div class="upload-dropzone" id="productDropzone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <p class="upload-dropzone-text">点击或拖拽上传<span>商品图片</span></p>
+          <input type="file" accept="image/jpeg,image/png" id="productInput">
+        </div>
+        <div class="upload-preview" id="productPreview">
+          <img id="productImg" src="" alt="商品图片预览">
+          <button class="remove-btn" onclick="removeImage('product')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="upload-status" id="productStatus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+          </svg>
+          <span>请上传商品图片</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="submit-section">
+      <button class="submit-btn" id="submitBtn" disabled>开始试穿</button>
+      <div class="submit-status" id="submitStatus">已上传：本人图 0/1  商品图 0/1</div>
+    </div>
+  </div>
+
+  <!-- ========== Loading Page ========== -->
+  <div id="loadingPage" class="page loading-page">
+    <div class="loading-animation">
+      <div class="loading-circle"></div>
+      <div class="loading-circle"></div>
+      <div class="loading-circle"></div>
+      <div class="loading-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/>
+        </svg>
+      </div>
+    </div>
+    <h2 class="loading-title">正在生成试穿效果</h2>
+    <p class="loading-text">请稍候，预计 30 秒内完成</p>
+    <div class="loading-progress">
+      <div class="loading-progress-bar" id="progressBar"></div>
+    </div>
+    <div class="loading-time" id="loadingTime">已等待 0 秒</div>
+    <button class="cancel-btn" onclick="cancelGeneration()">取消</button>
+  </div>
+
+  <!-- ========== Result Page ========== -->
+  <div id="resultPage" class="page result-page">
+    <header class="header">
+      <div class="logo">虚拟试衣</div>
+    </header>
+
+    <div class="result-header">
+      <h1 class="result-title">试穿效果</h1>
+      <p class="result-subtitle">以下效果仅供参考</p>
+    </div>
+
+    <div class="result-image-container">
+      <img class="result-image" id="resultImg" src="" alt="试穿结果">
+      <div class="result-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        AI 生成
+      </div>
+    </div>
+
+    <div class="result-disclaimer">
+      <p>仅供上身效果参考，不代表真实尺码、版型与面料表现</p>
+    </div>
+
+    <div class="rating-section">
+      <p class="rating-question">这件衣服穿在你身上合理吗？</p>
+      <div class="rating-stars" id="ratingStars">
+        <button class="rating-star" data-rating="1">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+        <button class="rating-star" data-rating="2">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+        <button class="rating-star" data-rating="3">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+        <button class="rating-star" data-rating="4">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+        <button class="rating-star" data-rating="5">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="rating-labels">
+        <span>非常不合理</span>
+        <span>非常合理</span>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="action-btn action-btn-secondary" onclick="saveImage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        保存
+      </button>
+      <button class="action-btn action-btn-primary" onclick="shareImage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="18" cy="5" r="3"/>
+          <circle cx="6" cy="12" r="3"/>
+          <circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        分享
+      </button>
+      <button class="action-btn action-btn-regenerate" id="regenerateBtn" onclick="showRegenerateModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        重新生成
+      </button>
+    </div>
+    <div class="regenerate-count" id="regenerateCount">重新生成 0/1</div>
+  </div>
+
+  <!-- ========== Error Page ========== -->
+  <div id="errorPage" class="page error-page">
+    <div class="error-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+    </div>
+    <h2 class="error-title" id="errorTitle">图片上传失败</h2>
+    <p class="error-message" id="errorMessage">请上传符合要求的图片</p>
+    <div class="error-actions">
+      <button class="error-btn-primary" id="errorPrimaryBtn" onclick="retryUpload()">重新上传</button>
+      <button class="error-btn-secondary" onclick="goHome()">返回首页</button>
+    </div>
+  </div>
+
+  <!-- ========== Regenerate Modal ========== -->
+  <div class="modal-overlay" id="regenerateModal">
+    <div class="modal">
+      <div class="modal-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h3 class="modal-title">图片通过校验</h3>
+      <p class="modal-text">生成结果可能不理想。<br>建议更换更清晰/更完整的图片可以提升效果。</p>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" onclick="closeModal()">取消</button>
+        <button class="modal-btn modal-btn-confirm" onclick="confirmRegenerate()">继续重新生成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Toast ========== -->
+  <div class="toast" id="toast">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toastText">保存成功</span>
+  </div>
+
+  <script>
+    // State
+    let userImage = null;
+    let productImage = null;
+    let regenerateCount = 0;
+    let selectedRating = 0;
+    let loadingTimer = null;
+    let loadingSeconds = 0;
+    let currentRequestId = null;
+    let resultImageUrl = null;
+
+    // DOM Elements
+    const pages = {
+      upload: document.getElementById('uploadPage'),
+      loading: document.getElementById('loadingPage'),
+      result: document.getElementById('resultPage'),
+      error: document.getElementById('errorPage')
+    };
+
+    // ========== Page Navigation ==========
+    function showPage(pageName) {
+      Object.values(pages).forEach(p => p.classList.remove('active'));
+      pages[pageName].classList.add('active');
+    }
+
+    // ========== Image Upload ==========
+    function setupDropzone(type) {
+      const dropzone = document.getElementById(`${type}Dropzone`);
+      const input = document.getElementById(`${type}Input`);
+      const card = document.getElementById(`${type}Card`);
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropzone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzone.classList.add('dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzone.classList.remove('dragover');
+        });
+      });
+
+      dropzone.addEventListener('drop', e => {
+        const file = e.dataTransfer.files[0];
+        if (file) handleFile(file, type);
+      });
+
+      input.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) handleFile(file, type);
+      });
+    }
+
+    function handleFile(file, type) {
+      // Validate file type
+      if (!['image/jpeg', 'image/png'].includes(file.type)) {
+        showToast('请上传 JPEG 或 PNG 格式的图片');
+        return;
+      }
+
+      // Validate file size (10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('图片大小不能超过 10MB');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById(`${type}Img`);
+        img.src = e.target.result;
+        document.getElementById(`${type}Card`).classList.add('has-image');
+
+        const status = document.getElementById(`${type}Status`);
+        status.classList.add('done');
+        status.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span>已上传</span>
+        `;
+
+        if (type === 'user') userImage = e.target.result;
+        if (type === 'product') productImage = e.target.result;
+
+        updateSubmitButton();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeImage(type) {
+      document.getElementById(`${type}Card`).classList.remove('has-image');
+      document.getElementById(`${type}Input`).value = '';
+
+      const status = document.getElementById(`${type}Status`);
+      status.classList.remove('done');
+      status.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+        </svg>
+        <span>${type === 'user' ? '请上传本人照片' : '请上传商品图片'}</span>
+      `;
+
+      if (type === 'user') userImage = null;
+      if (type === 'product') productImage = null;
+
+      updateSubmitButton();
+    }
+
+    function updateSubmitButton() {
+      const btn = document.getElementById('submitBtn');
+      const status = document.getElementById('submitStatus');
+      const canSubmit = userImage && productImage;
+
+      btn.disabled = !canSubmit;
+      status.textContent = `已上传：本人图 ${userImage ? 1 : 0}/1  商品图 ${productImage ? 1 : 0}/1`;
+    }
+
+    // ========== Submit ==========
+    document.getElementById('submitBtn').addEventListener('click', startGeneration);
+
+    const API_BASE = '';
+
+    async function startGeneration() {
+      showPage('loading');
+      loadingSeconds = 0;
+      updateLoadingTime();
+
+      let progress = 0;
+      const progressBar = document.getElementById('progressBar');
+      loadingTimer = setInterval(() => {
+        progress += Math.random() * 10;
+        if (progress > 90) progress = 90;
+        progressBar.style.width = progress + '%';
+      }, 500);
+
+      try {
+        const response = await fetch(`${API_BASE}/api/tryon`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userImage,
+            productImage
+          })
+        });
+
+        const data = await response.json();
+        clearInterval(loadingTimer);
+        progressBar.style.width = '100%';
+
+        if (data.success) {
+          currentRequestId = data.requestId;
+          resultImageUrl = data.image;
+          showResultWithImage(data.image);
+        } else {
+          handleAPIError(data);
+        }
+      } catch (error) {
+        clearInterval(loadingTimer);
+        console.error('API error:', error);
+        showError('网络错误', '服务器连接失败，请稍后重试');
+      }
+    }
+
+    function updateLoadingTime() {
+      document.getElementById('loadingTime').textContent = `已等待 ${loadingSeconds} 秒`;
+      loadingSeconds++;
+      if (loadingSeconds >= 60) {
+        clearInterval(loadingTimer);
+        showError('生成超时', '图片生成超时，请稍后重试');
+        return;
+      }
+      loadingTimer = setTimeout(updateLoadingTime, 1000);
+    }
+
+    function cancelGeneration() {
+      clearInterval(loadingTimer);
+      showPage('upload');
+    }
+
+    // ========== Result ==========
+    function showResultWithImage(imageUrl) {
+      document.getElementById('resultImg').src = imageUrl;
+      document.getElementById('regenerateCount').textContent = `重新生成 ${regenerateCount}/1`;
+      document.getElementById('regenerateBtn').disabled = regenerateCount >= 1;
+      showPage('result');
+    }
+
+    function showResult() {
+      document.getElementById('resultImg').src = userImage;
+      document.getElementById('regenerateCount').textContent = `重新生成 ${regenerateCount}/1`;
+      document.getElementById('regenerateBtn').disabled = regenerateCount >= 1;
+      showPage('result');
+    }
+
+    function showRegenerateModal() {
+      document.getElementById('regenerateModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('regenerateModal').classList.remove('active');
+    }
+
+    async function confirmRegenerate() {
+      closeModal();
+      regenerateCount++;
+      document.getElementById('regenerateCount').textContent = `重新生成 ${regenerateCount}/1`;
+      document.getElementById('regenerateBtn').disabled = regenerateCount >= 1;
+
+      showPage('loading');
+      loadingSeconds = 0;
+      updateLoadingTime();
+
+      let progress = 0;
+      const progressBar = document.getElementById('progressBar');
+      loadingTimer = setInterval(() => {
+        progress += Math.random() * 10;
+        if (progress > 90) progress = 90;
+        progressBar.style.width = progress + '%';
+      }, 500);
+
+      try {
+        const response = await fetch(`${API_BASE}/api/tryon`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userImage,
+            productImage
+          })
+        });
+
+        const data = await response.json();
+        clearInterval(loadingTimer);
+        progressBar.style.width = '100%';
+
+        if (data.success) {
+          currentRequestId = data.requestId;
+          resultImageUrl = data.image;
+          showResultWithImage(data.image);
+        } else {
+          handleAPIError(data);
+        }
+      } catch (error) {
+        clearInterval(loadingTimer);
+        console.error('API error:', error);
+        showError('网络错误', '服务器连接失败，请稍后重试');
+      }
+    }
+
+    function handleAPIError(data) {
+      const errorMap = {
+        'MISSING_IMAGE': { title: '图片缺失', message: '请确保已上传本人图和商品图' },
+        'IMAGE_TOO_SMALL': { title: '图片尺寸不足', message: data.message || '图片最短边需 ≥ 768px' },
+        'GENERATION_FAILED': { title: '生成失败', message: '图片生成失败，请稍后重试' },
+        'GENERATION_ERROR': { title: '生成错误', message: data.message || '生成过程出错' },
+        'TIMEOUT': { title: '生成超时', message: '图片生成超时，请稍后重试' }
+      };
+
+      const error = errorMap[data.error] || { title: '操作失败', message: data.message || '请稍后重试' };
+      showError(error.title, error.message);
+    }
+
+    // ========== Rating ==========
+    document.getElementById('ratingStars').addEventListener('click', async e => {
+      const star = e.target.closest('.rating-star');
+      if (!star) return;
+
+      selectedRating = parseInt(star.dataset.rating);
+
+      document.querySelectorAll('.rating-star').forEach((s, i) => {
+        s.classList.toggle('active', i < selectedRating);
+      });
+
+      if (currentRequestId) {
+        try {
+          await fetch(`${API_BASE}/api/rating`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              requestId: currentRequestId,
+              rating: selectedRating
+            })
+          });
+        } catch (error) {
+          console.error('Failed to log rating:', error);
+        }
+      }
+    });
+
+    // ========== Actions ==========
+    function saveImage() {
+      if (!resultImageUrl) return;
+
+      const link = document.createElement('a');
+      link.href = resultImageUrl;
+      link.download = `tryon-${Date.now()}.png`;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('图片已开始下载');
+    }
+
+    async function shareImage() {
+      if (!resultImageUrl) return;
+
+      try {
+        await navigator.clipboard.writeText(resultImageUrl);
+        showToast('链接已复制到剪贴板');
+      } catch (error) {
+        const textArea = document.createElement('textarea');
+        textArea.value = resultImageUrl;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        showToast('链接已复制到剪贴板');
+      }
+    }
+
+    // ========== Error ==========
+    function showError(title, message) {
+      document.getElementById('errorTitle').textContent = title;
+      document.getElementById('errorMessage').textContent = message;
+      showPage('error');
+    }
+
+    function retryUpload() {
+      showPage('upload');
+    }
+
+    function goHome() {
+      userImage = null;
+      productImage = null;
+      regenerateCount = 0;
+      removeImage('user');
+      removeImage('product');
+      showPage('upload');
+    }
+
+    // ========== Toast ==========
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.add('active');
+      setTimeout(() => toast.classList.remove('active'), 3000);
+    }
+
+    // ========== Initialize ==========
+    setupDropzone('user');
+    setupDropzone('product');
+  </script>
+</body>
+</html>
