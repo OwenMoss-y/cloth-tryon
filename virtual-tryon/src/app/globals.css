@@ -140,6 +140,10 @@ body {
   box-shadow: var(--shadow-md);
 }
 
+.has-image.upload-card {
+  padding-bottom: 12px;
+}
+
 .upload-card-label {
   display: flex;
   align-items: center;
@@ -188,6 +192,7 @@ body {
   position: relative;
   overflow: hidden;
   background: var(--bg-primary);
+  min-height: 300px;
 }
 
 .upload-dropzone:hover {
@@ -223,6 +228,15 @@ body {
   font-weight: 500;
 }
 
+.upload-dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
 .upload-preview {
   position: absolute;
   inset: 0;
@@ -241,6 +255,20 @@ body {
 }
 
 .has-image .upload-preview {
+  display: block;
+  position: relative;
+  inset: auto;
+  margin-top: 12px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.has-image .upload-preview img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/4;
+  object-fit: cover;
   display: block;
 }
 
@@ -858,4 +886,122 @@ body {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.auth-card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-card h1 {
+  text-align: center;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-card input {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  transition: border-color 0.2s;
+}
+
+.auth-card input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.auth-card button {
+  padding: 14px;
+  background: var(--accent);
+  color: var(--white);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.auth-card button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.auth-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-card .error {
+  color: var(--error);
+  font-size: 14px;
+  text-align: center;
+}
+
+.auth-card p {
+  text-align: center;
+  margin-top: 16px;
+  color: var(--text-secondary);
+}
+
+.auth-card a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-name {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.user-credits {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.logout-btn {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.logout-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.login-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
 }

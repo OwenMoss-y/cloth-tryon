@@ -21,9 +21,31 @@ export default function Home() {
   const [toast, setToast] = useState<string | null>(null);
   const [resultImageUrl, setResultImageUrl] = useState<string | null>(null);
   const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
+  const [user, setUser] = useState<{ id: string; username: string; credits: number } | null>(null);
 
   const loadingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const progressTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then(res => res.json())
+      .then(data => {
+        if (data.authenticated) {
+          setUser(data.user);
+        }
+      })
+      .catch(console.error);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      setUser(null);
+      window.location.href = '/login';
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -271,13 +293,15 @@ export default function Home() {
         <div className="page active upload-page">
           <header className="header">
             <div className="logo">虚拟试衣</div>
-            <div className="header-hint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14">
-                <circle cx="12" cy="12" r="10"/>
-                <path d="M12 16v-4M12 8h.01"/>
-              </svg>
-              仅供效果参考
-            </div>
+            {user ? (
+              <div className="user-info">
+                <span className="user-name">{user.username}</span>
+                <span className="user-credits">积分: {user.credits}</span>
+                <button className="logout-btn" onClick={handleLogout}>退出</button>
+              </div>
+            ) : (
+              <a href="/login" className="login-link">登录</a>
+            )}
           </header>
 
           <div className="upload-intro">
@@ -313,14 +337,21 @@ export default function Home() {
                   onChange={(e) => e.target.files?.[0] && handleFileChange('user', e.target.files[0])}
                 />
               </div>
-              <div className="upload-preview">
+              <div className="upload-preview" onClick={() => document.getElementById('user-file-input')?.click()}>
                 {userImage && <img src={userImage} alt="本人照片预览" />}
-                <button className="remove-btn" onClick={() => removeImage('user')}>
+                <button className="remove-btn" onClick={(e) => { e.stopPropagation(); removeImage('user'); }}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
                   </svg>
                 </button>
+                <input
+                  id="user-file-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
+                  onChange={(e) => e.target.files?.[0] && handleFileChange('user', e.target.files[0])}
+                  style={{ display: 'none' }}
+                />
               </div>
               <div className={`upload-status ${userImage ? 'done' : ''}`}>
                 {userImage ? (
@@ -363,14 +394,21 @@ export default function Home() {
                   onChange={(e) => e.target.files?.[0] && handleFileChange('product', e.target.files[0])}
                 />
               </div>
-              <div className="upload-preview">
+              <div className="upload-preview" onClick={() => document.getElementById('product-file-input')?.click()}>
                 {productImage && <img src={productImage} alt="商品图片预览" />}
-                <button className="remove-btn" onClick={() => removeImage('product')}>
+                <button className="remove-btn" onClick={(e) => { e.stopPropagation(); removeImage('product'); }}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
                   </svg>
                 </button>
+                <input
+                  id="product-file-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
+                  onChange={(e) => e.target.files?.[0] && handleFileChange('product', e.target.files[0])}
+                  style={{ display: 'none' }}
+                />
               </div>
               <div className={`upload-status ${productImage ? 'done' : ''}`}>
                 {productImage ? (

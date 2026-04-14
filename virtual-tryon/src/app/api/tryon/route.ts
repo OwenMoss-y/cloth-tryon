@@ -1,23 +1,9 @@
 import { v4 as uuidv4 } from 'uuid';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import path from 'path';
-import { VolcEngineService, extractBase64 } from '@/lib/volcengine';
-
-async function logRating(ratingData: Record<string, unknown>) {
-  const logEntry = {
-    timestamp: new Date().toISOString(),
-    type: 'rating',
-    ...ratingData
-  };
-
-  const logDir = path.join(process.cwd(), 'logs');
-  if (!existsSync(logDir)) {
-    mkdirSync(logDir, { recursive: true });
-  }
-
-  const logFile = path.join(logDir, 'ratings.log');
-  writeFileSync(logFile, JSON.stringify(logEntry) + '\n', { flag: 'a' });
-}
+import { getSql } from '@/lib/db';
+import { getSession } from '@/lib/auth';
+import { VolcEngineService } from '@/lib/volcengine';
 
 async function logGenerationRequest(requestData: Record<string, unknown>) {
   const logEntry = {
@@ -56,6 +42,16 @@ export async function POST(request: Request) {
   const startTime = Date.now();
 
   try {
+    const session = await getSession();
+
+    if (!session) {
+      return Response.json({
+        success: false,
+        error: 'UNAUTHORIZED',
+        message: '请先登录'
+      }, { status: 401 });
+    }
+
     const { userImage, productImage } = await request.json();
 
     if (!userImage || !productImage) {
@@ -66,13 +62,11 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
-    const userBase64 = extractBase64(userImage);
-    const productBase64 = extractBase64(productImage);
-
     const prompt = '虚拟试衣：把第二张图片中的服装换为第一张图片的人物身上，保持人物的原始姿势、脸部和体型，仅保留服装的款式、颜色和图案。风格真实自然，不要夸张或动漫化效果。';
 
     await logGenerationRequest({
       requestId,
+      userId: session.id,
       prompt: prompt.substring(0, 50) + '...'
     });
 
@@ -95,13 +89,19 @@ export async function POST(request: Request) {
     });
 
     const duration = Date.now() - startTime;
+    const sql = await getSql();
 
     if (result.success) {
+      await sql`
+        INSERT INTO generation_history (user_id, request_id, user_image, product_image, result_image)
+        VALUES (${session.id}, ${requestId}, ${userImage}, ${productImage}, ${result.imageUrl})
+      `;
+
       await logGenerationResult({
         requestId,
+        userId: session.id,
         success: true,
-        duration,
-        imageUrl: result.imageUrl
+        duration
       });
 
       return Response.json({
@@ -114,44 +114,26 @@ export async function POST(request: Request) {
 
     await logGenerationResult({
       requestId,
+      userId: session.id,
       success: false,
       error: result.error,
-      message: result.message,
       duration
     });
-
-    const statusMap: Record<string, number> = {
-      'AUTH_ERROR': 401,
-      'RATE_LIMIT': 429,
-      'TIMEOUT': 504,
-      'NETWORK_ERROR': 503,
-      'BAD_REQUEST': 400
-    };
 
     return Response.json({
       success: false,
       error: result.error,
       message: result.message
-    }, { status: statusMap[result.error] || 500 });
+    }, { status: 500 });
 
   } catch (error: unknown) {
-    const duration = Date.now() - startTime;
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-    await logGenerationResult({
-      requestId,
-      success: false,
-      error: 'UNEXPECTED_ERROR',
-      message: errorMessage,
-      duration
-    });
-
-    console.error('Tryon generation unexpected error:', errorMessage);
+    console.error('Tryon generation error:', errorMessage);
 
     return Response.json({
       success: false,
-      error: 'UNEXPECTED_ERROR',
-      message: '发生未知错误，请稍后重试'
+      error: 'GENERATION_ERROR',
+      message: '图片生成失败'
     }, { status: 500 });
   }
 }
