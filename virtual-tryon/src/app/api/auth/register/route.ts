@@ -29,7 +29,8 @@ export async function POST(request: Request) {
 
     const sql = await getSql();
     const existing = await sql`SELECT id FROM users WHERE username = ${username}`;
-    if ((existing as unknown[]).length > 0) {
+    const existingRows = Array.isArray(existing) ? existing : [];
+    if (existingRows.length > 0) {
       return NextResponse.json(
         { success: false, error: 'USERNAME_EXISTS', message: '用户名已存在' },
         { status: 409 }
@@ -44,18 +45,23 @@ export async function POST(request: Request) {
       RETURNING id, username, credits
     `;
 
-    const user = (result as unknown as Record<string, string>[])[0];
+    const rows = Array.isArray(result) ? result : [];
+    const user = (rows[0] as unknown) as { id: string; username: string; credits: number } | undefined;
+    if (!user) {
+      throw new Error('Failed to create user');
+    }
+
     const token = await createToken({
       id: user.id,
       username: user.username,
-      credits: Number(user.credits)
+      credits: user.credits
     });
 
     await setSessionCookie(token);
 
     return NextResponse.json({
       success: true,
-      user: { id: user.id, username: user.username, credits: Number(user.credits) }
+      user: { id: user.id, username: user.username, credits: user.credits }
     });
   } catch (error) {
     console.error('Register error:', error);

@@ -15,14 +15,16 @@ export async function POST(request: Request) {
 
     const sql = await getSql();
     const result = await sql`SELECT * FROM users WHERE username = ${username}`;
-    if (result.length === 0) {
+
+    const rows = Array.isArray(result) ? result : [];
+    if (rows.length === 0) {
       return NextResponse.json(
         { success: false, error: 'INVALID_CREDENTIALS', message: '用户名或密码错误' },
         { status: 401 }
       );
     }
 
-    const user = result[0] as { id: string; username: string; password_hash: string; credits: number };
+    const user = rows[0] as { id: string; username: string; password_hash: string; credits: number };
     const valid = await verifyPassword(password, user.password_hash);
 
     if (!valid) {

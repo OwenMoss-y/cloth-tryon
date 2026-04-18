@@ -11,7 +11,9 @@ export async function GET() {
 
   const sql = await getSql();
   const result = await sql`SELECT credits FROM users WHERE id = ${session.id}`;
-  const credits = (result[0] as { credits: number } | undefined)?.credits ?? 0;
+
+  const rows = Array.isArray(result) ? result : [];
+  const credits = (rows[0] as { credits: number } | undefined)?.credits ?? 0;
 
   return NextResponse.json({
     success: true,
