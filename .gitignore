@@ -173,3 +173,8 @@ virtual-tryon/.next/
 virtual-tryon/out/
 virtual-tryon/.env.local
 virtual-tryon/.env.*.local
+
+# node_modules
+node_modules/
+*/node_modules/
+backend/node_modules/
