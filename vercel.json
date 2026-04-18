@@ -1,7 +1,4 @@
 {
-  "projects": [
-    {
-      "path": "virtual-tryon"
-    }
-  ]
+  "version": 2,
+  "root": "virtual-tryon/"
 }
