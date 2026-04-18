@@ -178,3 +178,6 @@ virtual-tryon/.env.*.local
 node_modules/
 */node_modules/
 backend/node_modules/
+
+# Next.js build
+virtual-tryon/next-env.d.ts
